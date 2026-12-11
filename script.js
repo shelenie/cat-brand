@@ -179,7 +179,7 @@
   // при русі перемальовується лише воно, а не весь SVG з масками.
   // 20 кадрів на кожен бік: 00 — кіт дивиться прямо, 19 — повний поворот. Між сусідніми — плавне перетікання.
   const LOOK_N = 20;
-  const HX = 430, HW = 530.33, HH = 774; // смуга з головою в координатах SVG
+  const HX = 415.67, HW = 573.33, HH = 774; // смуга з головою в координатах SVG (кадри 800 px з x=580 у відео 1920 px)
   const catImg = $('catImg'), headCv = $('catHeadCv'), headCtx = headCv.getContext('2d');
   const headImgs = {}; // тримаємо посилання, щоб розкодовані кадри не викидались з пам'яті
   let lookReady = false, lookAxis = 'h', lookAmt = 0, lookDrawn = '', lookT = 0, headFade = null;
@@ -197,8 +197,8 @@
         headCv.width = W; headCv.height = H;
         // Краї смуги м'яко зникають, щоб не було видно шва з фоном
         headFade = headCtx.createLinearGradient(0, 0, W, 0);
-        headFade.addColorStop(0, 'rgba(0,0,0,0)'); headFade.addColorStop(0.08, '#000');
-        headFade.addColorStop(0.92, '#000'); headFade.addColorStop(1, 'rgba(0,0,0,0)');
+        headFade.addColorStop(0, 'rgba(0,0,0,0)'); headFade.addColorStop(0.05, '#000');
+        headFade.addColorStop(0.95, '#000'); headFade.addColorStop(1, 'rgba(0,0,0,0)');
         catImg.setAttribute('href', 'assets/cat-look/base.avif');
         catImg.setAttribute('height', String(HH));
         placeHead();
