@@ -540,9 +540,18 @@
     document.documentElement.style.overflow = 'hidden';
     caseView.hidden = false;
     caseView.scrollTop = 0;
+    placeCase();
     caseClose.focus();
     if (!calm) caseView.animate([{ transform: fromCard(card), opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2, 1, .3, 1)' });
   }
+  // Відео (чи сітка епізодів) — по центру екрана, але не вище за рядок із хрестиком і плашкою
+  function placeCase() {
+    if (!openCase) return;
+    const vis = [...caseViewIn.querySelectorAll('.case__media--site, .case__eps')].find((el) => el.offsetParent);
+    if (!vis) return caseView.style.removeProperty('--mt');
+    caseView.style.setProperty('--mt', Math.max(110, Math.round((innerHeight - vis.offsetHeight) / 2)) + 'px');
+  }
+  addEventListener('resize', placeCase);
   function hideCase() {
     closeEp();
     if (!openCase) return;

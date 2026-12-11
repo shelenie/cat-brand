@@ -281,9 +281,12 @@ a.case__url:hover { background: var(--yellow); color: var(--ink); }
   /* Два ряди по три, і обидва вміщаються у висоту екрана */
   /* Перший епізод великий, решта навколо, у вільній клітинці — нотатка про серію */
   .case-view__in:has(.case__eps) { grid-template-columns: auto minmax(320px, 460px); justify-content: center; align-items: start; align-content: start; }
-  .case-view .case__eps { position: sticky; top: clamp(24px, 4vw, 64px); }
-  /* Відео стоїть на місці, гортається тільки текст */
-  .case-view .case__media--site { position: sticky; top: clamp(24px, 4vw, 64px); }
+  /* Відео чи епізоди стоять по центру екрана й не гортаються; заголовок — на рівні їхнього верху; плашка — на рівні хрестика. --mt рахує script.js */
+  .case-view__in:has(.case__media--site, .case__eps) { --pad: clamp(24px, 4vw, 64px); --top: var(--mt, var(--pad)); align-content: start; }
+  .case-view__in > .case__media--site, .case-view__in > .case__eps { position: sticky; top: var(--top); margin-top: calc(var(--top) - var(--pad)); }
+  .case-view__in:has(.case__media--site, .case__eps) > .case__body { position: relative; margin-top: calc(var(--top) - var(--pad)); padding-top: 0; }
+  .case-view__in:has(.case__media--site, .case__eps) .case__tag { position: absolute; left: 0; top: calc(clamp(14px, 2vw, 26px) + 26px - var(--top)); margin: 0; transform: translateY(-50%); }
+  .case-view__in:has(.case__media--site, .case__eps) h3 { margin-top: 0; }
   .case-view .case__eps { --h: min(400px, calc((100svh - 150px) / 2)); --w: calc(var(--h) * 9 / 16); grid-template-columns: repeat(5, var(--w)); grid-template-rows: repeat(2, var(--h)); gap: 14px; }
   .case-view .ep { aspect-ratio: auto; }
   .case-view .ep:first-child { grid-column: 1 / 3; grid-row: 1 / 3; border-radius: var(--r-card); }
