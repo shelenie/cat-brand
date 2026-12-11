@@ -174,10 +174,80 @@
   const pointer = { x: innerWidth * 0.3, y: innerHeight * 0.4, seen: false };
   let turn = 0, eyeX = 0, eyeDrawn = '', turnDrawn = '', petting = false, lastPet = 0;
 
+  /* ---------- Кіт стежить за курсором головою (кадри з 4 відео) ---------- */
+  // Фон і тіло — один повний кадр (base.avif). Поверх нього лише смуга з головою.
+  // 12 кадрів на кожен бік: 00 — кіт дивиться прямо, 11 — повний поворот.
+  // Між сусідніми кадрами — плавне перетікання, тому кадрів мало, а рух без сходинок.
+  const LOOK_N = 12;
+  const catImg = $('catImg'), catHead = $('catHead');
+  // Кожен кадр — окремий <image>, завантажений один раз. Далі лише показуємо/ховаємо: зміна href щоразу перезавантажувала б картинку.
+  const headImgs = {};
+  let shownA = null, shownB = null;
+  let lookReady = false, lookAxis = 'h', lookAmt = 0, lookDrawn = '';
+  const lookSrc = (dir, i) => 'assets/cat-look/' + (i === 0 ? 'right' : dir) + '-' + String(i).padStart(2, '0') + '.avif';
+  if (!calm && matchMedia('(min-width: 901px) and (hover: hover)').matches) {
+    const urls = ['assets/cat-look/base.avif'];
+    for (const d of ['right', 'left', 'up', 'down']) for (let i = 1; i < LOOK_N; i++) urls.push(lookSrc(d, i));
+    urls.push(lookSrc('right', 0));
+    Promise.all(urls.map((u) => { const im = new Image(); im.src = u; return im.decode ? im.decode() : new Promise((ok, no) => { im.onload = ok; im.onerror = no; }); }))
+      .then(() => {
+        catImg.setAttribute('href', 'assets/cat-look/base.avif');
+        catImg.setAttribute('height', '774');
+        const NS = 'http://www.w3.org/2000/svg';
+        for (const u of urls.slice(1)) {
+          const im = document.createElementNS(NS, 'image');
+          im.setAttribute('x', '430'); im.setAttribute('width', '530.33'); im.setAttribute('height', '774');
+          im.setAttribute('href', u); im.style.display = 'none';
+          catHead.appendChild(im); headImgs[u] = im;
+        }
+        showHead(lookSrc('right', 0), null, 0);
+        svg.classList.add('turning');
+        lookReady = true;
+      }).catch(() => {}); // браузер без AVIF — лишається звичайний кіт
+  }
+  function drawLook(x, y) {
+    // Куди тягне курсор: вбік (h) чи вгору-вниз (v). Голова 695 × 330 у координатах SVG.
+    // Вісь обираємо до обрізання до ±1, інакше в кутах обидві «по максимуму» і кіт застрягає
+    const nx = (x - 695) / 420, ny = (y - 330) / 260;
+    const dx = Math.max(-1, Math.min(1, nx)), dy = Math.max(-1, Math.min(1, ny));
+    // Вбік — головний рух: вгору-вниз лише коли курсор майже над/під котом. У кутах кіт дивиться вбік.
+    const ax = Math.abs(nx), ay = Math.abs(ny);
+    const want = lookAxis === 'h' ? (ay > ax * 1.5 ? 'v' : 'h') : (ay < ax * 1.3 ? 'h' : 'v');
+    const MAXV = 0.04; // найбільша швидкість голови за кадр — однакова і в русі, і через центр
+    if (want === lookAxis) {
+      lookAmt += Math.max(-MAXV, Math.min(MAXV, ((lookAxis === 'h' ? dx : dy) - lookAmt) * 0.08));
+    } else if (Math.abs(lookAmt) > MAXV) {
+      lookAmt -= Math.sign(lookAmt) * MAXV; // до центру з тією ж швидкістю, без гальмування
+    } else {
+      const t = want === 'h' ? dx : dy;
+      const rest = MAXV - Math.abs(lookAmt);
+      lookAxis = want;
+      lookAmt = Math.sign(t) * Math.min(Math.abs(t), rest);
+    }
+    const dir = lookAxis === 'h' ? (lookAmt >= 0 ? 'right' : 'left') : (lookAmt >= 0 ? 'down' : 'up');
+    const pos = Math.min(1, Math.abs(lookAmt)) * (LOOK_N - 1);
+    const i0 = Math.floor(pos), i1 = Math.min(LOOK_N - 1, i0 + 1);
+    const mix = Math.round((pos - i0) * 20) / 20;
+    const key = dir + i0 + ':' + mix;
+    if (key === lookDrawn) return;
+    lookDrawn = key;
+    showHead(lookSrc(dir, i0), i1 !== i0 && mix > 0 ? lookSrc(dir, i1) : null, mix);
+  }
+  function showHead(a, b, mix) {
+    const A = headImgs[a], B = b ? headImgs[b] : null;
+    if (shownA && shownA !== A && shownA !== B) shownA.style.display = 'none';
+    if (shownB && shownB !== A && shownB !== B) shownB.style.display = 'none';
+    A.style.display = ''; A.style.opacity = '1';
+    if (B) { B.style.display = ''; B.style.opacity = String(mix); if (catHead.lastChild !== B) catHead.appendChild(B); }
+    shownA = A; shownB = B;
+  }
+
   /* ---------- Головний цикл ---------- */
   function frame(now) {
     // Голова нерухома. Зіниці ходять лише вліво-вправо; на телефоні кіт сам повільно озирається.
-    const x = pointer.seen ? toSvg(pointer.x, pointer.y).x : 695 + Math.sin(now / 1700) * 500;
+    const sp = pointer.seen ? toSvg(pointer.x, pointer.y) : null;
+    const x = sp ? sp.x : 695 + Math.sin(now / 1700) * 500;
+    if (lookReady) drawLook(x, sp ? sp.y : 330);
     const dx = x - 695;
     eyeX += (Math.sign(dx) * 5.5 * Math.min(1, Math.abs(dx) / 340) - eyeX) * 0.12;
     const eyeNow = eyeX.toFixed(1);

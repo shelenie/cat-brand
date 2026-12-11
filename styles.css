@@ -10,6 +10,9 @@
 }
 .panel a, .panel button { pointer-events: auto; }
 
+#catHead { display: none; }
+#cat.turning #catHead { display: inline; }
+#cat.turning #react > g:not(#catHead) { display: none; }
 .cat { position: absolute; inset: 0; width: 100%; height: calc(100% - 60px); overflow: visible; z-index: -2; pointer-events: auto; display: block; }
 #zones > * { cursor: pointer; outline: none; }
 .scrim { position: absolute; inset: 0; z-index: -1; background: radial-gradient(circle 30vw at 97% 11%, rgba(var(--aqua-rgb), .62), rgba(var(--aqua-rgb), .26) 48%, rgba(var(--aqua-rgb), 0) 100%), radial-gradient(circle 30vw at 3% 90%, rgba(var(--aqua-rgb), .62), rgba(var(--aqua-rgb), .26) 48%, rgba(var(--aqua-rgb), 0) 100%), radial-gradient(52% 72% at 100% 100%, rgba(var(--lagoon-rgb), .92) 45%, rgba(var(--lagoon-rgb), 0) 100%), linear-gradient(90deg, rgba(var(--deep-rgb), .58), rgba(var(--deep-rgb), 0) 42%); }
