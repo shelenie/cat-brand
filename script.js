@@ -424,6 +424,12 @@
     cases.forEach((el) => liveArt.observe(el));
   } else cases.forEach((el) => el.classList.add('live'));
 
+  // Петлі на картках робіт грають лише тоді, коли картку видно. При «менше руху» — тільки заставка.
+  if (!calm && 'IntersectionObserver' in window) {
+    const loopIo = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause(); }), { threshold: 0.2 });
+    workGrid.querySelectorAll('.case__media video').forEach((v) => loopIo.observe(v));
+  }
+
   // Роботи: проєкт відкривається на весь екран
   const caseView = $('caseView'), caseViewIn = $('caseViewIn'), caseClose = $('caseClose');
   let openCase = null;
@@ -431,10 +437,52 @@
     const r = card.getBoundingClientRect();
     return 'translate(' + r.left + 'px, ' + r.top + 'px) scale(' + (r.width / innerWidth) + ', ' + (r.height / innerHeight) + ')';
   }
+  // Плеєр у стилі сайту: жовта кнопка, жовта смуга прогресу, на весь екран
+  function makePlayer(v) {
+    const box = v.parentElement;
+    const fmt = (t) => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+    box.insertAdjacentHTML('beforeend', '<div class="vp">' +
+      '<button class="vp__play" type="button" aria-label="Відтворити або пауза"><svg class="i-pause" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1.2"/><rect x="9.4" y="2" width="3.6" height="12" rx="1.2"/></svg><svg class="i-play" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 2.6v10.8c0 .8.9 1.3 1.6.9l8.4-5.4c.6-.4.6-1.4 0-1.8L6.1 1.7c-.7-.4-1.6.1-1.6.9z"/></svg></button>' +
+      '<div class="vp__track" role="slider" tabindex="0" aria-label="Перемотування" aria-valuemin="0" aria-valuemax="100"><i class="vp__fill"></i></div>' +
+      '<span class="vp__time">0:00 / 0:00</span>' +
+      '<button class="vp__full" type="button" aria-label="На весь екран"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg></button></div>');
+    const play = box.querySelector('.vp__play'), track = box.querySelector('.vp__track'), fill = box.querySelector('.vp__fill'), time = box.querySelector('.vp__time');
+    const toggle = () => (v.paused ? v.play().catch(() => {}) : v.pause());
+    const sync = () => { box.classList.toggle('paused', v.paused); };
+    const tick = () => {
+      const p = v.duration ? v.currentTime / v.duration : 0;
+      fill.style.width = (p * 100) + '%';
+      track.setAttribute('aria-valuenow', Math.round(p * 100));
+      time.textContent = fmt(v.currentTime) + ' / ' + fmt(v.duration);
+    };
+    v.addEventListener('play', sync); v.addEventListener('pause', sync); v.addEventListener('ended', sync);
+    v.addEventListener('timeupdate', tick); v.addEventListener('loadedmetadata', tick);
+    v.addEventListener('click', toggle);
+    play.addEventListener('click', toggle);
+    const seek = (e) => { const r = track.getBoundingClientRect(); if (v.duration) { v.currentTime = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * v.duration; tick(); } };
+    track.addEventListener('pointerdown', (e) => { track.setPointerCapture(e.pointerId); seek(e); });
+    track.addEventListener('pointermove', (e) => { if (track.hasPointerCapture(e.pointerId)) seek(e); });
+    track.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); v.currentTime += e.key === 'ArrowRight' ? 5 : -5; tick(); }
+    });
+    box.querySelector('.vp__full').addEventListener('click', () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (box.requestFullscreen) box.requestFullscreen().catch(() => {});
+      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); // iPhone уміє на весь екран лише саме відео
+    });
+    sync(); tick();
+  }
   function showCase(card) {
     openCase = card;
     caseViewIn.innerHTML = card.innerHTML;
     caseViewIn.querySelectorAll('video').forEach((v) => { v.controls = true; });
+    // Якщо в роботи є повний огляд — замість короткої петлі показуємо його, зі своїм плеєром
+    caseViewIn.querySelectorAll('.case__media[data-full] video').forEach((v) => {
+      v.controls = false; v.loop = false; v.preload = 'auto';
+      v.src = v.parentElement.dataset.full;
+      makePlayer(v);
+      if (!calm) v.play().catch(() => {});
+    });
     document.documentElement.style.overflow = 'hidden';
     caseView.hidden = false;
     caseView.scrollTop = 0;
@@ -452,8 +500,8 @@
   cases.forEach((card) => {
     card.tabIndex = 0;
     card.setAttribute('role', 'button');
-    card.addEventListener('click', () => showCase(card));
-    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showCase(card); } });
+    card.addEventListener('click', (e) => { if (!e.target.closest('a')) showCase(card); }); // посилання на сайт клієнта відкриває сайт, а не кейс
+    card.addEventListener('keydown', (e) => { if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showCase(card); } });
   });
   caseClose.addEventListener('click', hideCase);
   caseView.addEventListener('click', (e) => { if (e.target === caseView || e.target === caseViewIn) hideCase(); });
