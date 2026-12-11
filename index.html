@@ -22,8 +22,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="global.css?v=254">
-<link rel="stylesheet" href="styles.css?v=254">
+<link rel="stylesheet" href="global.css?v=270">
+<link rel="stylesheet" href="styles.css?v=270">
 <!-- GA4: вставити тег тут -->
 <!-- Meta Pixel: вставити тут -->
 </head>
@@ -190,23 +190,35 @@
       <h2 class="work__title" id="workTitle">Декілька кейсів, що вже робила</h2>
       <p class="note work__note"><b>Примітка кота:</b> участі не брав. Але стежив.</p>
     </div>
-    <!-- Новий проєкт: скопіювати один блок article.case. У .case__media вставити img або video. -->
+    <!-- Новий проєкт: скопіювати один блок article.case. У .case__media вставити img або video. Порядок: 1–2 рівна пара, 3–4 з котом між ними, 5–7 три рівні картки. -->
     <div class="work__grid" id="workGrid">
-      <article class="case">
-        <div class="case__media"><img src="assets/tmp-case-1.svg" alt="Приклад інтерфейсу: CRM та маркетингова інфраструктура" width="1280" height="720" loading="lazy"></div>
-        <div class="case__body"><span class="case__tag">US market</span><h3>CRM та маркетингова інфраструктура</h3><p>CRM, інтеграції, автоматизація записів, маркетингові дані та взаємодія між сервісами.</p><p class="case__cat"><b>Кіт:</b> <span>інтеграцій багато.<br>Кіт один.</span></p></div>
-      </article>
       <article class="case">
         <div class="case__media case__media--site" data-full="assets/cases/ft-full.mp4"><div class="case__bar"><i></i><i></i><i></i><a class="case__url" href="https://fasttent.com.ua/" target="_blank" rel="noopener">fasttent.com.ua</a></div><video src="assets/cases/ft-hero.mp4" poster="assets/cases/ft-poster.webp" muted loop playsinline preload="metadata" aria-label="Огляд сайту Fast Tent"></video></div>
         <div class="case__body"><span class="case__tag">UA market</span><h3>Сайт та CRM для бізнесу</h3><p>Розробка сайту, налаштування KeepinCRM, передача заявок через webhook, створення угод і сповіщення менеджера.</p><p class="case__cat"><b>Кіт:</b> <span>заявка дійшла.<br>Кіт перевірив.</span></p></div>
+      </article>
+      <article class="case">
+        <div class="case__media case__media--site case__media--cover"><div class="case__bar"><i></i><i></i><i></i><span class="case__url case__url--name">Серія рілсів · EP.01–06</span></div><div class="case__shot"><img src="assets/cases/sales-cover-ua.webp" alt="Інтеграція та автоматизація системи продажів: від рекламної заявки до CRM, бронювання дзвінка й комунікації з клієнтом" width="1672" height="941" loading="lazy"><img class="case__cover-en" src="assets/cases/sales-cover-en.webp" alt="" width="1672" height="941" loading="lazy"><span class="case__badge"><i aria-hidden="true"></i>6 відео-епізодів</span></div></div><div class="case__eps" data-src="assets/cases/sales-ep"><button class="ep" type="button" data-ep="1" aria-label="Епізод 1 з 6"><img src="assets/cases/sales-ep1.webp" alt="" width="400" height="711" loading="lazy"><span class="ep__n">EP.01</span><span class="ep__play" aria-hidden="true"></span></button><button class="ep" type="button" data-ep="2" aria-label="Епізод 2 з 6"><img src="assets/cases/sales-ep2.webp" alt="" width="400" height="711" loading="lazy"><span class="ep__n">EP.02</span><span class="ep__play" aria-hidden="true"></span></button><button class="ep" type="button" data-ep="3" aria-label="Епізод 3 з 6"><img src="assets/cases/sales-ep3.webp" alt="" width="400" height="711" loading="lazy"><span class="ep__n">EP.03</span><span class="ep__play" aria-hidden="true"></span></button><button class="ep" type="button" data-ep="4" aria-label="Епізод 4 з 6"><img src="assets/cases/sales-ep4.webp" alt="" width="400" height="711" loading="lazy"><span class="ep__n">EP.04</span><span class="ep__play" aria-hidden="true"></span></button><button class="ep" type="button" data-ep="5" aria-label="Епізод 5 з 6"><img src="assets/cases/sales-ep5.webp" alt="" width="400" height="711" loading="lazy"><span class="ep__n">EP.05</span><span class="ep__play" aria-hidden="true"></span></button><button class="ep" type="button" data-ep="6" aria-label="Епізод 6 з 6"><img src="assets/cases/sales-ep6.webp" alt="" width="400" height="711" loading="lazy"><span class="ep__n">EP.06</span><span class="ep__play" aria-hidden="true"></span></button><div class="eps-note"><b>6</b><span>епізодів<br>≈ 5 хвилин</span><p>Серія рілсів про цей проєкт. Почни з першого — далі ввімкнуться самі.</p></div></div>
+        <div class="case__body"><span class="case__tag">US market</span><h3>Інтеграція та автоматизація системи продажів</h3><p>Яка реклама приносить гроші, а яка просто вдало їх витрачає? Тепер це видно по кожному клієнту: від кліку до оплати.</p><p class="case__tools">GoHighLevel · Calendly · Close · ActiveCampaign · Hyros · Whop · Make · Slack</p><div class="case__more"><h4>Задача</h4><p>163 тисячі контактів у старій базі, і по більшості не видно, звідки вони взялись. Людина бачить рекламу → лишає заявку → говорить з менеджером → купує програму за кілька тисяч доларів. Питання просте: яка реклама реально принесла ці гроші?</p><h4>Що зробила</h4><ul><li><b>Бронювання дзвінка — 28 дій за ~22 секунди.</b> Пошук людини в базі і по пошті, і по телефону → оновлення картки → джерело, рівень готовності, команда → дзвінок у календар → нагадування → повідомлення команді в Slack. Якшо сервіс не відповів, ланцюжок не падає: чекає і пробує ще раз.</li><li><b>Розподіл заявок.</b> UTM-мітки з реклами + відповіді з анкети → система розуміє, гарячий це клієнт чи ні. 4 воронки × 2 рівні готовності × 2 команди = 16 календарів. Гарячий клієнт не чекає, холодний не забирає час найдорожчого продавця.</li><li><b>Пошук поломок у журналах.</b> Зайвий пробіл в іменах, через який пошук «не бачив» людину. Дві картки на одну людину й два дзвінки з різних команд — різниця між сценаріями була 5 секунд, полагодили, помінявши кроки місцями. Форма, що зламалась у чужому сервісі, — тепер дані беруться з іншого місця.</li><li><b>Зміни без ризику.</b> Система жива, заявки йдуть просто під час роботи. Тому спочатку копія → одна зміна → перевірка поле за полем → тест на живому.</li></ul><h4>Що змінилось</h4><p>Видно, з якої реклами прийшов кожен клієнт. Двоє менеджерів більше не дзвонять одній людині. Команда одразу бачить нову заявку. А власник бачить, які оголошення приносять гроші, а які їх просто витрачають.</p></div><p class="case__cat"><b>Кіт:</b> <span>інтеграцій багато.<br>Кіт один.</span></p></div>
       </article>
       <article class="case">
         <div class="case__media case__media--site" data-full="assets/cases/ih-full.mp4"><div class="case__bar"><i></i><i></i><i></i><span class="case__url case__url--name">Insight Hub Analytics</span></div><video src="assets/cases/ih-hero.mp4" poster="assets/cases/ih-poster.webp" muted loop playsinline preload="metadata" aria-label="Огляд системи Insight Hub Analytics"></video></div>
         <div class="case__body"><span class="case__tag">Own product</span><h3>Аналітична система для бізнесу</h3><p>Власний продукт для роботи з даними, імпортами, аналітикою та AI-помічником.</p><p class="case__cat"><b>Кіт:</b> <span>цифри зійшлись.<br>Кіт не здивований.</span></p></div>
       </article>
       <article class="case">
-        <div class="case__media"><img src="assets/tmp-case-4.svg" alt="Приклад інтерфейсу: CRM та автоматизація бізнес-процесів" width="1280" height="720" loading="lazy"></div>
+        <div class="case__media case__media--site"><div class="case__bar"><i></i><i></i><i></i><span class="case__url case__url--name">Lead routing</span></div><div class="case__shot"><img src="assets/tmp-case-4.svg" alt="Приклад інтерфейсу: CRM та автоматизація бізнес-процесів" width="1280" height="720" loading="lazy"></div></div>
         <div class="case__body"><span class="case__tag">US market</span><h3>CRM та автоматизація бізнес-процесів</h3><p>Робота з CRM, сайтами, формами, інтеграціями, маркетинговими процесами та автоматизаціями.</p><p class="case__cat"><b>Кіт:</b> <span>усе працює саме.<br>Підозріло.</span></p></div>
+      </article>
+      <article class="case case--sm">
+        <div class="case__media case__media--site"><div class="case__bar"><i></i><i></i><i></i><span class="case__url case__url--name">Скоро</span></div><div class="case__shot"><img src="assets/tmp-case-1.svg" alt="Тимчасова картинка: демо сайту" width="1280" height="720" loading="lazy"></div></div>
+        <div class="case__body"><span class="case__tag">Website</span><h3>Демо сайту 1</h3><p>Тут буде запис сайту й короткий опис проєкту.</p><p class="case__cat"><b>Кіт:</b> <span>сайт вантажиться.<br>Кіт чекає.</span></p></div>
+      </article>
+      <article class="case case--sm">
+        <div class="case__media case__media--site"><div class="case__bar"><i></i><i></i><i></i><span class="case__url case__url--name">Скоро</span></div><div class="case__shot"><img src="assets/tmp-case-2.svg" alt="Тимчасова картинка: демо сайту" width="1280" height="720" loading="lazy"></div></div>
+        <div class="case__body"><span class="case__tag">Website</span><h3>Демо сайту 2</h3><p>Тут буде запис сайту й короткий опис проєкту.</p><p class="case__cat"><b>Кіт:</b> <span>кнопки на місці.<br>Кіт натиснув.</span></p></div>
+      </article>
+      <article class="case case--sm">
+        <div class="case__media case__media--site"><div class="case__bar"><i></i><i></i><i></i><span class="case__url case__url--name">Скоро</span></div><div class="case__shot"><img src="assets/tmp-case-3.svg" alt="Тимчасова картинка: демо сайту" width="1280" height="720" loading="lazy"></div></div>
+        <div class="case__body"><span class="case__tag">Website</span><h3>Демо сайту 3</h3><p>Тут буде запис сайту й короткий опис проєкту.</p><p class="case__cat"><b>Кіт:</b> <span>мобільна версія є.<br>Кіт перевірив з телефона.</span></p></div>
       </article>
       <img class="work__peek" src="assets/cat-peek.webp?v=4" alt="" aria-hidden="true" width="634" height="986" loading="lazy">
     </div>
@@ -277,7 +289,7 @@
 
 <div class="case-view" id="caseView" role="dialog" aria-modal="true" aria-label="Проєкт" hidden><button class="case-view__close" id="caseClose" type="button" aria-label="Закрити"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button><div class="case-view__in" id="caseViewIn"></div></div>
 <button class="to-top" id="toTop" type="button" aria-label="Прокрутити вгору"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M3 20H61M42 3C45 11 52 17 61 20C52 23 45 29 42 37" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<script src="script.js?v=254"></script>
+<script src="script.js?v=270"></script>
 <script src="section-fx.js?v=1"></script>
 </body>
 </html>

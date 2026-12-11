@@ -472,6 +472,60 @@
     });
     sync(); tick();
   }
+  // Серія епізодів (вертикальні рілси): відкриваються по одному поверх кейсу, зі звуком і своїм плеєром
+  let epView = null, epVideo = null, epList = null, epNow = 0;
+  function openEp(list, n) {
+    if (!epView) {
+      document.body.insertAdjacentHTML('beforeend', '<div class="ep-view" role="dialog" aria-modal="true" aria-label="Епізод" hidden>' +
+        '<span class="ep-view__n"></span>' +
+        '<button class="ep-view__close" type="button" aria-label="Закрити епізод"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>' +
+        '<div class="ep-view__stage">' +
+        '<button class="ep-view__nav" type="button" data-go="-1" aria-label="Попередній епізод"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg></button>' +
+        '<div class="ep-view__box"><video playsinline preload="auto"></video></div>' +
+        '<button class="ep-view__nav" type="button" data-go="1" aria-label="Наступний епізод"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4l6 6-6 6"/></svg></button>' +
+        '</div></div>');
+      epView = document.body.lastElementChild;
+      epVideo = epView.querySelector('video');
+      makePlayer(epVideo);
+      epView.querySelector('.ep-view__close').addEventListener('click', closeEp);
+      epView.querySelectorAll('.ep-view__nav').forEach((b) => b.addEventListener('click', () => showEp(epNow + Number(b.dataset.go))));
+      epView.addEventListener('click', (e) => { if (e.target === epView || e.target.classList.contains('ep-view__stage')) closeEp(); });
+      // Наприкінці епізоду — одразу наступний
+      epVideo.addEventListener('ended', () => { if (epNow < epList.length) showEp(epNow + 1); });
+    }
+    epList = list;
+    epView.hidden = false;
+    showEp(n);
+    epView.querySelector('.ep-view__close').focus();
+  }
+  function showEp(n) {
+    if (n < 1 || n > epList.length) return;
+    epNow = n;
+    const b = epList[n - 1];
+    epVideo.poster = b.querySelector('img').src;
+    epVideo.src = b.closest('.case__eps').dataset.src + n + '.mp4';
+    epVideo.play().catch(() => {});
+    epView.querySelector('.ep-view__n').textContent = 'EP.0' + n + ' / 0' + epList.length;
+    epView.querySelector('[data-go="-1"]').disabled = n === 1;
+    epView.querySelector('[data-go="1"]').disabled = n === epList.length;
+  }
+  function closeEp() {
+    if (!epView || epView.hidden) return;
+    if (document.fullscreenElement) document.exitFullscreen();
+    epVideo.pause(); epVideo.removeAttribute('src'); epVideo.load();
+    epView.hidden = true;
+    const b = epList && epList[epNow - 1];
+    if (b && b.isConnected) b.focus({ preventScroll: true });
+  }
+  // Esc спершу закриває епізод, а вже наступний — сам кейс
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !epView || epView.hidden) return;
+    e.stopImmediatePropagation(); closeEp();
+  }, true);
+  caseViewIn.addEventListener('click', (e) => {
+    const b = e.target.closest('.ep');
+    if (b) openEp([...b.parentElement.querySelectorAll('.ep')], Number(b.dataset.ep));
+  });
   function showCase(card) {
     openCase = card;
     caseViewIn.innerHTML = card.innerHTML;
@@ -490,6 +544,7 @@
     if (!calm) caseView.animate([{ transform: fromCard(card), opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2, 1, .3, 1)' });
   }
   function hideCase() {
+    closeEp();
     if (!openCase) return;
     const card = openCase;
     openCase = null;
