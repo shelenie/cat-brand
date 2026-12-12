@@ -175,39 +175,93 @@
   let turn = 0, eyeX = 0, eyeDrawn = '', turnDrawn = '', petting = false, lastPet = 0;
 
   /* ---------- Кіт стежить за курсором головою (кадри з 4 відео) ---------- */
-  // Фон і тіло — один повний кадр (base.avif) у SVG. Голова — окреме полотно (canvas) поверх нього:
-  // при русі перемальовується лише воно, а не весь SVG з масками.
-  // 20 кадрів на кожен бік: 00 — кіт дивиться прямо, 19 — повний поворот. Між сусідніми — плавне перетікання.
+  // Фон і тіло — один повний кадр (base.avif) у SVG. Голова — окреме полотно (WebGL) поверх нього.
+  // 20 кадрів на кожен бік: 00 — кіт дивиться прямо, 19 — повний поворот.
+  // Між сусідніми кадрами деталі зсуваються на 10–20 px, тому просте накладання двоїть очі й шерсть.
+  // flow.bin — карти зсувів між кадрами: обидва кадри підтягуються в одну точку й лише тоді змішуються.
   const LOOK_N = 20;
   const HX = 415.67, HW = 573.33, HH = 774; // смуга з головою в координатах SVG (кадри 800 px з x=580 у відео 1920 px)
-  const catImg = $('catImg'), headCv = $('catHeadCv'), headCtx = headCv.getContext('2d');
-  const headImgs = {}; // тримаємо посилання, щоб розкодовані кадри не викидались з пам'яті
-  let lookReady = false, lookAxis = 'h', lookAmt = 0, lookDrawn = '', lookT = 0, headFade = null;
+  const FW = 800, FH = 1080, GW = 100, GH = 135; // розмір кадру й сітки зсувів
+  const catImg = $('catImg'), headCv = $('catHeadCv');
+  let lookReady = false, lookAxis = 'h', lookAmt = 0, lookDrawn = '', lookT = 0, gl = null, glMix = null, glLayers = null;
+  const LOOK_DIRS = ['right', 'left', 'up', 'down'];
   const lookSrc = (dir, i) => 'assets/cat-look/' + (i === 0 ? 'right' : dir) + '-' + String(i).padStart(2, '0') + '.avif';
   function placeHead() {
     const a = toScreen(HX, 0), b = toScreen(HX + HW, HH), r = panel.getBoundingClientRect();
     Object.assign(headCv.style, { left: (a.x - r.left) + 'px', top: (a.y - r.top) + 'px', width: (b.x - a.x) + 'px', height: (b.y - a.y) + 'px' });
   }
   if (!calm && matchMedia('(min-width: 901px) and (hover: hover)').matches) {
-    const urls = ['assets/cat-look/base.avif', lookSrc('right', 0)];
-    for (const d of ['right', 'left', 'up', 'down']) for (let i = 1; i < LOOK_N; i++) urls.push(lookSrc(d, i));
-    Promise.all(urls.map((u) => { const im = new Image(); im.src = u; headImgs[u] = im; return im.decode(); }))
-      .then(() => {
-        const W = headImgs[urls[1]].naturalWidth, H = headImgs[urls[1]].naturalHeight;
-        headCv.width = W; headCv.height = H;
-        // Краї смуги м'яко зникають, щоб не було видно шва з фоном
-        headFade = headCtx.createLinearGradient(0, 0, W, 0);
-        headFade.addColorStop(0, 'rgba(0,0,0,0)'); headFade.addColorStop(0.05, '#000');
-        headFade.addColorStop(0.95, '#000'); headFade.addColorStop(1, 'rgba(0,0,0,0)');
-        catImg.setAttribute('href', 'assets/cat-look/base.avif');
-        catImg.setAttribute('height', String(HH));
-        placeHead();
-        new ResizeObserver(placeHead).observe(svg);
-        drawHead(urls[1], null, 0);
-        headCv.classList.add('on');
-        svg.classList.add('turning');
-        lookReady = true;
-      }).catch(() => {}); // браузер без AVIF — лишається звичайний кіт
+    loadLook().catch(() => {}); // без WebGL2 чи AVIF лишається звичайний кіт
+  }
+  async function loadLook() {
+    headCv.width = FW; headCv.height = FH;
+    gl = headCv.getContext('webgl2', { antialias: false, depth: false, stencil: false });
+    if (!gl) return;
+    const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, `#version 300 es
+      out vec2 uv;
+      void main() { vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1); uv = vec2(p.x, 1. - p.y); gl_Position = vec4(p * 2. - 1., 0., 1.); }`));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `#version 300 es
+      precision highp float; precision highp sampler2DArray;
+      uniform sampler2DArray frames, flow; uniform vec3 layers; uniform float t;
+      in vec2 uv; out vec4 color;
+      void main() {
+        vec2 f = texture(flow, vec3(uv, layers.z)).rg * 63.5 / vec2(${FW}., ${FH}.);
+        vec3 c = mix(texture(frames, vec3(uv - f * t, layers.x)).rgb, texture(frames, vec3(uv + f * (1. - t), layers.y)).rgb, t);
+        float a = clamp(min(uv.x, 1. - uv.x) / .05, 0., 1.); // краї смуги м'яко зникають, щоб не було шва з фоном
+        color = vec4(c * a, a);
+      }`));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+    gl.uniform1i(gl.getUniformLocation(prog, 'flow'), 1);
+    glMix = gl.getUniformLocation(prog, 't'); glLayers = gl.getUniformLocation(prog, 'layers');
+    const texArray = (unit, format, w, h, n) => {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, gl.createTexture());
+      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, format, w, h, n);
+      for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, p, gl.LINEAR);
+      for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, p, gl.CLAMP_TO_EDGE);
+    };
+
+    // Карти зсувів: gzip, крок 0,5 px, кожне число — різниця із сусідом зліва, спершу всі x, потім усі y
+    const maps = LOOK_DIRS.length * (LOOK_N - 1), cells = GW * GH;
+    const res = await fetch('assets/cat-look/flow.bin');
+    if (!res.ok) return;
+    const raw = new Int8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    const vec = new Int8Array(raw.length);
+    for (let m = 0, k = 0; m < maps; m++) for (let c = 0; c < 2; c++) for (let y = 0; y < GH; y++) {
+      for (let x = 0, v = 0; x < GW; x++) { v += raw[k++]; vec[(m * cells + y * GW + x) * 2 + c] = v; }
+    }
+    texArray(1, gl.RG8_SNORM, GW, GH, maps);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, GW, GH, maps, gl.RG, gl.BYTE, vec);
+
+    // Усі кадри одразу лежать у відеопам'яті: під час руху нічого не розкодовується й не копіюється
+    texArray(0, gl.RGBA8, FW, FH, 1 + maps);
+    const jobs = [[lookSrc('right', 0), 0]];
+    LOOK_DIRS.forEach((d, n) => { for (let i = 1; i < LOOK_N; i++) jobs.push([lookSrc(d, i), n * (LOOK_N - 1) + i]); });
+    const worker = async () => {
+      for (let job; (job = jobs.shift());) {
+        const bmp = await createImageBitmap(await (await fetch(job[0])).blob());
+        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, job[1], FW, FH, 1, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
+        bmp.close();
+      }
+    };
+    const base = new Image();
+    base.src = 'assets/cat-look/base.avif';
+    await Promise.all([base.decode(), worker(), worker(), worker(), worker()]);
+
+    catImg.setAttribute('href', base.getAttribute('src'));
+    catImg.setAttribute('height', String(HH));
+    placeHead();
+    new ResizeObserver(placeHead).observe(svg);
+    drawHead(0, 0, 0);
+    headCv.classList.add('on');
+    svg.classList.add('turning');
+    lookReady = true;
+    headCv.addEventListener('webglcontextlost', () => { lookReady = false; headCv.classList.remove('on'); svg.classList.remove('turning'); });
   }
   function drawLook(x, y, now) {
     // Рух рахуємо за часом, а не за кадрами: на 60 і на 144 Гц кіт крутиться однаково
@@ -216,7 +270,9 @@
     // Куди тягне курсор: вбік (h) чи вгору-вниз (v). Голова 695 × 330 у координатах SVG.
     // Вісь обираємо до обрізання до ±1, інакше в кутах обидві «по максимуму» і кіт застрягає
     const nx = (x - 695) / 420, ny = (y - 330) / 260;
-    const dx = Math.max(-1, Math.min(1, nx)), dy = Math.max(-1, Math.min(1, ny));
+    // Ціль округлюємо до справжнього кадру: коли голова зупинилась, картинка завжди чітка
+    const aim = (v) => Math.round(Math.max(-1, Math.min(1, v)) * (LOOK_N - 1)) / (LOOK_N - 1);
+    const dx = aim(nx), dy = aim(ny);
     // Вбік — головний рух: вгору-вниз лише коли курсор майже над/під котом. У кутах кіт дивиться вбік.
     const ax = Math.abs(nx), ay = Math.abs(ny);
     const want = lookAxis === 'h' ? (ay > ax * 1.5 ? 'v' : 'h') : (ay < ax * 1.3 ? 'h' : 'v');
@@ -233,24 +289,20 @@
       lookAxis = want;
       lookAmt = Math.sign(t) * Math.min(Math.abs(t), rest);
     }
-    const dir = lookAxis === 'h' ? (lookAmt >= 0 ? 'right' : 'left') : (lookAmt >= 0 ? 'down' : 'up');
+    const dir = lookAxis === 'h' ? (lookAmt >= 0 ? 0 : 1) : (lookAmt >= 0 ? 3 : 2); // номер у LOOK_DIRS
     const pos = Math.min(1, Math.abs(lookAmt)) * (LOOK_N - 1);
-    const i0 = Math.floor(pos), i1 = Math.min(LOOK_N - 1, i0 + 1);
-    const mix = Math.round((pos - i0) * 50) / 50;
-    const key = dir + i0 + ':' + mix;
+    const i = Math.min(LOOK_N - 2, Math.floor(pos));
+    const mix = Math.round((pos - i) * 100) / 100;
+    const key = dir + ':' + i + ':' + mix;
     if (key === lookDrawn) return;
     lookDrawn = key;
-    drawHead(lookSrc(dir, i0), i1 !== i0 && mix > 0 ? lookSrc(dir, i1) : null, mix);
+    drawHead(dir, i, mix);
   }
-  function drawHead(a, b, mix) {
-    const c = headCtx, W = headCv.width, H = headCv.height;
-    c.globalCompositeOperation = 'copy'; c.globalAlpha = 1;
-    c.drawImage(headImgs[a], 0, 0);
-    c.globalCompositeOperation = 'source-over';
-    if (b) { c.globalAlpha = mix; c.drawImage(headImgs[b], 0, 0); c.globalAlpha = 1; }
-    c.globalCompositeOperation = 'destination-in';
-    c.fillStyle = headFade; c.fillRect(0, 0, W, H);
-    c.globalCompositeOperation = 'source-over';
+  function drawHead(dir, i, mix) {
+    const m = dir * (LOOK_N - 1) + i; // карта зсувів між кадрами i та i + 1; кадр 00 спільний для всіх боків
+    gl.uniform3f(glLayers, i ? m : 0, m + 1, m);
+    gl.uniform1f(glMix, mix);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
   /* ---------- Головний цикл ---------- */
