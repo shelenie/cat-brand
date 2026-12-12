@@ -245,11 +245,8 @@ a.case__url:hover { background: var(--yellow); color: var(--ink); }
 .case-view .case__bar i { width: 10px; height: 10px; }
 .case-view .case__url { font-size: 13px; padding: 3px 20px; }
 .case-view .case__body { padding: 0; }
-/* Кейс з обкладинкою: українська, при наведенні — англійська */
+/* Кейс з обкладинкою */
 .case__media--cover { position: relative; }
-.case__media .case__cover-en { position: absolute; inset: 0; opacity: 0; transition: opacity .35s; }
-@media (hover: hover) { .case:hover .case__cover-en { opacity: 1; } }
-.case:focus-visible .case__cover-en { opacity: 1; }
 /* Підказка, що всередині відео */
 .case__badge { position: absolute; left: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: var(--r-pill); background: var(--ink); color: var(--cream); font-size: 13px; font-weight: 700; line-height: 1.2; box-shadow: 0 6px 18px rgba(var(--ink-rgb), .25); transition: transform .25s; }
 .case__badge i { position: relative; width: 24px; height: 24px; border-radius: 50%; background: var(--yellow); }
