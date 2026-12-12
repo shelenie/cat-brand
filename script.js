@@ -416,15 +416,16 @@
   /* ---------- Роботи: заголовок по літерах, поява, нахил ---------- */
   const work = $('work'), workGrid = $('workGrid'), workTitle = $('workTitle');
   const cases = [...workGrid.querySelectorAll('.case')];
-  // Паралакс фону: шар рухається повільніше за картки
+  // Паралакс фону: поки секція їде повз екран, хутро проходить свою висоту від верху до низу
   const workBg = $('workBg');
   let parallaxQueued = false;
   function parallax() {
     parallaxQueued = false;
     if (innerWidth <= 900) return;
     const r = work.getBoundingClientRect();
-    const p = Math.max(0, Math.min(1, (innerHeight - r.top) / (innerHeight + r.height)));
-    workBg.style.setProperty('--py', ((p - .5) * .6 * r.height).toFixed(1) + 'px');
+    const p = Math.max(0, Math.min(1, -r.top / r.height));
+    const furH = Math.max(innerWidth * 1.4, innerHeight);
+    workBg.style.setProperty('--py', (-p * (furH - innerHeight)).toFixed(1) + 'px');
   }
   if (!calm) {
     addEventListener('scroll', () => { if (!parallaxQueued) { parallaxQueued = true; requestAnimationFrame(parallax); } }, { passive: true });

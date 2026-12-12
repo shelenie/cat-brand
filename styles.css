@@ -148,8 +148,10 @@ h1.swap, .lead.swap { opacity: 0; transform: translateY(10px); }
 @keyframes catPeek { from { opacity: 0; transform: translateX(42%); } to { opacity: 1; transform: none; } }
 
 /* ---------- Роботи: кіт по центру, персикова шерсть, блакить лише навколо кота ---------- */
-.work { position: relative; z-index: 3; overflow: hidden; isolation: isolate; color: var(--ink); background: var(--sand); border-radius: var(--r-section); }
-.work__bg { position: absolute; z-index: -1; left: 0; right: 0; top: -30%; height: 160%; background: url(assets/bg-soft-fur.webp?v=3) center / cover; transform: translate3d(0, var(--py, 0), 0); will-change: transform; }
+.work { position: relative; z-index: 3; overflow: hidden; overflow: clip; isolation: isolate; color: var(--ink); background: var(--sand); border-radius: var(--r-section); }
+/* Хутро тримається за екран (sticky) і повільно їде під картками: так фото 5:7 не розтягується на всю висоту секції. Запас знизу обрізає .work */
+.work__bg { --fur-h: max(140vw, 100vh); position: absolute; z-index: -1; left: 0; right: 0; top: 0; bottom: calc(var(--fur-h) * -1); }
+.work__bg::before { content: ""; position: sticky; top: 0; display: block; height: var(--fur-h); background: url(assets/bg-work-fur.webp) top center / cover; transform: translate3d(0, var(--py, 0), 0); will-change: transform; }
 .work .section__head { flex-direction: column; align-items: flex-start; }
 h2.work__title { max-width: none; }
 .work__title .w { display: inline-block; overflow: hidden; padding: .04em .03em .06em 0; vertical-align: top; }
@@ -604,7 +606,8 @@ a.case__url:hover { background: var(--yellow); color: var(--ink); }
   .contact__word { margin: clamp(60px, 10vw, 80px) 0 0; }
 
   /* Хутро стоїть на місці: паралакс на телефоні смикається */
-  .work__bg { top: 0; height: 100%; transform: none; will-change: auto; }
+  .work__bg { --fur-h: max(140vw, 100lvh); }
+  .work__bg::before { transform: none; will-change: auto; }
 
   /* Однакові відступи між секціями */
   #directions, #work { padding-top: var(--sec); padding-bottom: var(--sec); }
